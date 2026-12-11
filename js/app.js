@@ -18,9 +18,10 @@
     fallbackCenter: [51.1657, 10.4515],
     fallbackZoom: 6,
     trackZoom: 17,
-    // Dunkle Kartenkacheln (Daten: OpenStreetMap, Stil: CARTO)
-    tileUrl: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-    tileAttribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+    // Standard-OpenStreetMap-Kacheln (kostenlos, ohne API-Key).
+    // Der dunkle "Nachtsicht"-Look entsteht per CSS-Filter (siehe style.css).
+    tileUrl: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    tileAttribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
   };
 
   // Gemeinsamer Zustand der App
@@ -76,8 +77,7 @@
 
     L.tileLayer(CONFIG.tileUrl, {
       attribution: CONFIG.tileAttribution,
-      subdomains: 'abcd',
-      maxZoom: 20,
+      maxZoom: 19,
     }).addTo(state.map);
 
     // Wenn der Nutzer die Karte selbst verschiebt: Auto-Verfolgung aus
