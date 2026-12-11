@@ -376,3 +376,6 @@ b.ok { color: var(--warn); }
 .btn-cam { font-family: var(--mono); font-size: 11px; letter-spacing: 0.15em; padding: 8px 12px; cursor: pointer;
   color: var(--accent); background: transparent; border: 1px solid var(--accent); }
 .btn-cam.active { color: var(--bg); background: var(--accent); }
+.nav-fault { font-size: 10.5px; color: #ffd6d6; background: rgba(60,8,8,0.85); border: 1px solid var(--alert);
+  padding: 6px 8px; margin-bottom: 6px; letter-spacing: 0.05em; word-break: break-word; }
+.nav-fault.info { color: var(--fg); background: rgba(6,12,14,0.85); border-color: var(--line); }

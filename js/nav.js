@@ -68,13 +68,32 @@
   // Kamera
   // ---------------------------------------------------------------
   async function startCam() {
-    nav.stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: 'environment' } },  // Rückkamera
-      audio: false,
-    });
+    // Ohne mediaDevices gibt es keinen Kamerazugriff: passiert z. B. in
+    // In-App-Browsern (Link aus einer anderen App geöffnet) oder ohne HTTPS
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      const e = new Error('Kein Kamerazugriff in diesem Browser. Seite direkt in Safari öffnen.');
+      e.name = 'NO_MEDIADEVICES';
+      throw e;
+    }
+    setFault('OPTICS: REQUESTING CAMERA …', 'info');
+    try {
+      // getUserMedia direkt im Tipp aufrufen (iOS verlangt eine Nutzeraktion)
+      nav.stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' } },  // Rückkamera
+        audio: false,
+      });
+    } catch (e) {
+      // Wunsch "Rückkamera" nicht erfüllbar (z. B. PC-Webcam)? Dann irgendeine Kamera
+      if (e.name !== 'OverconstrainedError' && e.name !== 'NotFoundError') throw e;
+      nav.stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+    }
     const v = $('cam');
+    v.muted = true;
+    v.setAttribute('playsinline', '');
+    v.setAttribute('muted', '');
     v.srcObject = nav.stream;
-    await v.play().catch(() => {});
+    try { await v.play(); } catch (e) { setFault('OPTICS FAULT: PLAY ' + e.name + ' // Tippe erneut auf OPTICS'); }
+    if (!v.paused) setFault(null);
     nav.cam = true;
     $('nav').classList.add('cam-on');
     $('nav-mode').textContent = 'AR // OPTICAL';
@@ -219,6 +238,7 @@
       await requestCompass();
     } catch (e) {
       nav.denied = true;
+      setFault('COMPASS FAULT: ' + (e.name || 'DENIED') + ' // Bewegung & Ausrichtung nicht freigegeben. Tab schließen und neu öffnen.');
     }
   }
 
@@ -236,8 +256,23 @@
       await startCam();
     } catch (e) {
       stopCam();
-      $('nav-steer').textContent = 'OPTICS UNAVAILABLE // KAMERA-ZUGRIFF VERWEIGERT';
+      // Fehler sichtbar anzeigen, damit man ihn per Screenshot melden kann
+      const hint = {
+        NotAllowedError: 'Zugriff verweigert. iPhone: Einstellungen › Apps › Safari › Kamera › "Erlauben", Tab neu öffnen.',
+        NotFoundError: 'Keine Kamera gefunden.',
+        NotReadableError: 'Kamera wird von einer anderen App benutzt.',
+        SecurityError: 'Kamera durch Sicherheitseinstellung blockiert.',
+      }[e.name] || e.message;
+      setFault('OPTICS FAULT: ' + e.name + ' // ' + hint);
     }
+  }
+
+  // Dauerhafte Fehlerzeile (wird nicht vom Bild-Update überschrieben)
+  function setFault(msg, kind) {
+    const el = $('nav-fault');
+    if (!msg) { el.classList.add('hidden'); return; }
+    el.textContent = msg;
+    el.className = 'nav-fault' + (kind ? ' ' + kind : '');
   }
 
   function init(getData) {
