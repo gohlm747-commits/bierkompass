@@ -10,7 +10,7 @@
   <title>BIERKOMPASS // TAC-NAV</title>
 
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="css/style.css?v=4">
+  <link rel="stylesheet" href="css/style.css?v=5">
 </head>
 <body>
 
@@ -33,7 +33,7 @@
       <span class="brand-mark">&#9670;</span>
       <div>
         <div class="brand-name">BIERKOMPASS</div>
-        <div class="brand-sub">TAC-NAV // v0.2</div>
+        <div class="brand-sub">TAC-NAV // v0.3</div>
       </div>
     </div>
     <div class="top-right">
@@ -66,6 +66,20 @@
         <span class="legend"><i class="lg open"></i>ACTIVE <i class="lg closed"></i>INACTIVE <i class="lg unknown"></i>UNCONF</span>
       </div>
       <ol id="tgt-list" class="tgt-list"></ol>
+    </div>
+    <!-- Routen-Anzeige (erscheint, sobald eine Route aktiv ist) -->
+    <div id="route-bar" class="route-bar hidden">
+      <div class="panel-head">
+        <span>INGRESS ROUTE // <span id="rt-mode">AUTO</span></span>
+        <button id="btn-abort" class="btn-abort">&#10005; ABORT</button>
+      </div>
+      <div class="rt-tgt" id="rt-tgt">---</div>
+      <div class="rt-vals">
+        <div><label>DIST</label><b id="rt-dist">---</b></div>
+        <div><label>ETA</label><b id="rt-eta">---</b></div>
+        <div><label>ARR</label><b id="rt-arr">--:--</b></div>
+      </div>
+      <div class="rt-next" id="rt-next">CALCULATING ROUTE …</div>
     </div>
     <div class="panel-head">
       <span>SITREP // OWN POS</span>
@@ -104,9 +118,10 @@
   <script src="vendor/leaflet/leaflet.js"></script>
   <script src="vendor/suncalc/suncalc.min.js"></script>
   <script src="vendor/opening_hours/opening_hours.min.js"></script>
-  <script src="js/mgrs.js?v=4"></script>
-  <script src="js/geo.js?v=4"></script>
-  <script src="js/recon.js?v=4"></script>
-  <script src="js/app.js?v=4"></script>
+  <script src="js/mgrs.js?v=5"></script>
+  <script src="js/geo.js?v=5"></script>
+  <script src="js/recon.js?v=5"></script>
+  <script src="js/route.js?v=5"></script>
+  <script src="js/app.js?v=5"></script>
 </body>
 </html>

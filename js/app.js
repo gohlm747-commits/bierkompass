@@ -1,5 +1,5 @@
 /*
- * BIERKOMPASS – Hauptprogramm (Phase 1: Karte + Position, Phase 2: Ziele)
+ * BIERKOMPASS – Hauptprogramm (Phase 1: Karte + Position, Phase 2: Ziele, Phase 3: Route)
  * ===============================================================
  * Ablauf:
  *  1. Startbildschirm zeigt "Boot-Log". Tipp auf INITIATE MISSION.
@@ -8,6 +8,8 @@
  *  4. Jede neue Position aktualisiert Marker, Genauigkeitskreis und HUD.
  *  5. Beim ersten Fix (und nach >500 m Bewegung) startet die RECON:
  *     Kneipen in der Nähe werden geladen und als Ziele angezeigt.
+ *  6. Zum PRIORITY-Ziel (nächste offene Kneipe) wird automatisch die
+ *     schnellste Fußroute berechnet (INGRESS ROUTE) und laufend aktualisiert.
  */
 (function () {
   'use strict';
@@ -27,6 +29,9 @@
     reconRadius: 1500,        // Suchradius in m
     reconRadiusWide: 4000,    // falls im kleinen Radius nichts gefunden wird
     rescanDistance: 500,      // nach so vielen Metern Bewegung neu aufklären
+    rerouteDistance: 40,      // Route neu berechnen nach so vielen Metern Bewegung …
+    rerouteMinInterval: 8000, // … aber höchstens alle 8 s (Fair-Use des Routing-Servers)
+    arrivalRadius: 25,        // so nah dran = Ziel erreicht
   };
 
   // Gemeinsamer Zustand der App
@@ -43,6 +48,11 @@
     lastScan: null,     // Ort der letzten Aufklärung
     scanning: false,
     listOpen: false,
+    // Phase 3: Route
+    route: null,        // { targetId, auto, data, origin, time }
+    routeLayer: null,
+    routing: false,
+    routeAborted: false, // Nutzer hat ABORT gedrückt -> keine Auto-Route mehr
   };
 
   const $ = (id) => document.getElementById(id);
@@ -85,12 +95,14 @@
       attributionControl: true,
     }).setView(CONFIG.fallbackCenter, CONFIG.fallbackZoom);
     state.map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
+    state.map.attributionControl.addAttribution('Routing: <a href="https://routing.openstreetmap.de/about.html">FOSSGIS OSRM</a>');
 
     L.tileLayer(CONFIG.tileUrl, {
       attribution: CONFIG.tileAttribution,
       maxZoom: 19,
     }).addTo(state.map);
 
+    state.routeLayer = L.layerGroup().addTo(state.map);   // unter den Zielen
     state.targetLayer = L.layerGroup().addTo(state.map);
 
     // Wenn der Nutzer die Karte selbst verschiebt: Auto-Verfolgung aus
@@ -161,6 +173,7 @@
     }
     updateTargetGeometry();
     if (state.listOpen) renderList();
+    checkRoute();
   }
 
   function onFixError(err) {
@@ -234,6 +247,8 @@
     const prio = open.reduce((best, t) => (!best || t.dist < best.dist ? t : best), null);
     state.targets.forEach((t) => { t.priority = t === prio; });
 
+    autoEngage(prio);
+
     $('tgt').textContent = state.targets.length;
     $('tgt-open').textContent = open.length;
     $('tgt-count').textContent = state.targets.length;
@@ -293,6 +308,9 @@
           <label>GRID</label><span>${BK.toMGRS(t.lat, t.lon)}</span>
           <label>HRS</label><span>${t.ohRaw ? esc(t.ohRaw) : 'NO INTEL'}</span>
         </div>
+        ${state.route && state.route.targetId === t.id
+          ? '<div class="card-btn on">&#9632; INGRESS ROUTE ACTIVE</div>'
+          : `<button class="card-btn" data-engage="${t.id}">&#9656; ENGAGE // SET ROUTE</button>`}
       </div>`;
   }
 
@@ -335,6 +353,115 @@
     const el = $('recon-state');
     el.textContent = text;
     el.className = 'rs-' + (kind || '');
+  }
+
+  // ---------------------------------------------------------------
+  // INGRESS ROUTE: schnellster Fußweg zum Ziel
+  // ---------------------------------------------------------------
+
+  // Automatisch zum PRIORITY-Ziel routen (außer der Nutzer hat abgebrochen
+  // oder selbst ein anderes Ziel gewählt)
+  function autoEngage(prio) {
+    if (!prio || state.routeAborted) return;
+    if (!state.route || (state.route.auto && state.route.targetId !== prio.id)) {
+      engage(prio, true);
+    }
+  }
+
+  function engage(t, auto) {
+    state.routeAborted = false;
+    state.route = { targetId: t.id, auto, data: null, origin: null, time: 0 };
+    computeRoute(true);
+  }
+
+  function abortRoute(manual) {
+    state.route = null;
+    state.routeLayer.clearLayers();
+    $('route-bar').classList.add('hidden');
+    document.querySelector('.hud-bottom').classList.remove('route-on');
+    if (manual) state.routeAborted = true;
+  }
+
+  async function computeRoute(fit) {
+    const r = state.route;
+    const f = state.lastFix;
+    if (!r || !f || state.routing) return;
+    const t = state.targets.find((x) => x.id === r.targetId);
+    if (!t) return abortRoute(false);
+
+    state.routing = true;
+    r.origin = { lat: f.lat, lon: f.lon };
+    r.time = Date.now();
+    if (!r.data) showRouteBar(t, null);
+    try {
+      const data = await BK.route.plan(r.origin, t);
+      if (state.route !== r) return; // inzwischen abgebrochen/gewechselt
+      r.data = data;
+      drawRoute(data);
+      showRouteBar(t, data);
+      if (fit) {
+        state.map.fitBounds(L.latLngBounds(data.line), {
+          paddingTopLeft: [20, 100], paddingBottomRight: [70, 300], maxZoom: 18,
+        });
+      }
+    } catch (e) {
+      if (state.route === r) {
+        $('rt-next').textContent = 'ROUTE FAILED // RETRY ON NEXT FIX';
+        showToast('ROUTING FAILED // Routing-Server nicht erreichbar. Neuer Versuch bei Bewegung.', 'warn');
+        r.time = 0; r.origin = null;
+      }
+    } finally {
+      state.routing = false;
+    }
+  }
+
+  // Bei jedem GPS-Fix: angekommen? weit genug gelaufen für eine neue Route?
+  function checkRoute() {
+    const r = state.route;
+    const f = state.lastFix;
+    if (!r || !f) return;
+    const t = state.targets.find((x) => x.id === r.targetId);
+    if (!t) return;
+
+    if (t.dist != null && t.dist <= CONFIG.arrivalRadius) {
+      abortRoute(true);
+      showToast('TARGET REACHED // ON STATION AT ' + t.name.toUpperCase() + ' // MISSION ACCOMPLISHED. PROST!', 'ok');
+      return;
+    }
+    const moved = r.origin ? BK.distance(f.lat, f.lon, r.origin.lat, r.origin.lon) : Infinity;
+    if (moved > CONFIG.rerouteDistance && Date.now() - r.time > CONFIG.rerouteMinInterval) {
+      computeRoute(false);
+    }
+  }
+
+  function drawRoute(data) {
+    state.routeLayer.clearLayers();
+    // breite, halbtransparente Linie = Leuchteffekt; darüber die gestrichelte Linie
+    L.polyline(data.line, { color: '#ffb020', weight: 10, opacity: 0.18, interactive: false }).addTo(state.routeLayer);
+    L.polyline(data.line, { color: '#ffb020', weight: 3, opacity: 0.95, dashArray: '8 6', interactive: false }).addTo(state.routeLayer);
+  }
+
+  function showRouteBar(t, data) {
+    $('route-bar').classList.remove('hidden');
+    document.querySelector('.hud-bottom').classList.add('route-on');
+    $('rt-tgt').textContent = t.callsign + ' ' + t.name.toUpperCase();
+    $('rt-mode').textContent = state.route.auto ? 'AUTO // PRIORITY' : 'MANUAL';
+    if (!data) {
+      $('rt-dist').textContent = '---';
+      $('rt-eta').textContent = '---';
+      $('rt-arr').textContent = '--:--';
+      $('rt-next').textContent = 'CALCULATING ROUTE …';
+      return;
+    }
+    const min = Math.max(1, Math.round(data.duration / 60));
+    const arr = new Date(Date.now() + data.duration * 1000);
+    $('rt-dist').textContent = BK.fmtDist(data.distance);
+    $('rt-eta').textContent = min + ' MIN';
+    $('rt-arr').textContent = String(arr.getHours()).padStart(2, '0') + ':' + String(arr.getMinutes()).padStart(2, '0');
+    const n = data.next;
+    $('rt-next').textContent = n
+      ? `NEXT WPT: ${n.dir}${n.road ? ' // ' + n.road.toUpperCase() : ''} IN ${BK.fmtDist(n.dist)}`
+      : 'PROCEED TO TARGET';
   }
 
   // ---------------------------------------------------------------
@@ -393,7 +520,7 @@
     t.textContent = msg;
     t.className = 'toast' + (kind ? ' ' + kind : '');
     clearTimeout(toastTimer);
-    if (kind === 'warn') toastTimer = setTimeout(hideToast, 8000);
+    if (kind === 'warn' || kind === 'ok') toastTimer = setTimeout(hideToast, 8000);
   }
   function hideToast() { $('toast').classList.add('hidden'); }
 
@@ -410,7 +537,17 @@
     $('btn-recon').addEventListener('click', () => {
       if (!state.lastFix) return showToast('NO FIX // Ohne eigene Position keine Aufklärung.', 'warn');
       state.lastScan = null;
+      state.routeAborted = false; // Auto-Route zum PRIORITY-Ziel wieder erlauben
       runRecon();
+    });
+    $('btn-abort').addEventListener('click', () => abortRoute(true));
+    // ENGAGE-Knopf in der Zielkarte (Popup) – Popups entstehen dynamisch,
+    // deshalb lauschen wir auf Klicks im ganzen Dokument
+    document.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-engage]');
+      if (!b) return;
+      const t = state.targets.find((x) => x.id === b.dataset.engage);
+      if (t) { state.map.closePopup(); engage(t, false); }
     });
     // Klick auf eine Zeile der Zielliste
     $('tgt-list').addEventListener('click', (e) => {
