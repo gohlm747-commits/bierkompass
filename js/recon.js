@@ -11,36 +11,67 @@
   const ENDPOINTS = [
     'https://overpass-api.de/api/interpreter',
     'https://overpass.private.coffee/api/interpreter',
+    'https://overpass.kumi.systems/api/interpreter',
   ];
+  const CACHE_KEY = 'bk_recon_cache_v1';
+  const CACHE_MAX_AGE = 24 * 3600 * 1000;  // 24 h
+  const CACHE_MAX_DIST = 1000;             // m: Cache nur nutzen, wenn man nah am alten Ort ist
 
   // Welche OSM-Kategorien als Ziel gelten, und ihr Kürzel im HUD
   const TYPES = { pub: 'PUB', bar: 'BAR', biergarten: 'BGT' };
 
   function buildQuery(lat, lon, radius) {
     // nwr = Punkte, Linien und Flächen; "out center" liefert für Gebäude den Mittelpunkt
-    return `[out:json][timeout:25];
+    return `[out:json][timeout:15];
 nwr["amenity"~"^(pub|bar|biergarten)$"](around:${radius},${lat},${lon});
 out center tags;`;
   }
 
+  /*
+   * Alle Server gleichzeitig fragen ("Wettrennen"): die schnellste Antwort
+   * gewinnt, die anderen Anfragen werden abgebrochen. Das Ergebnis wird im
+   * Browser gespeichert (localStorage), damit es beim nächsten Start sofort da ist.
+   */
   async function scan(lat, lon, radius) {
     const body = 'data=' + encodeURIComponent(buildQuery(lat, lon, radius));
-    let lastErr;
-    for (const url of ENDPOINTS) {
-      try {
+    const ctrls = ENDPOINTS.map(() => new AbortController());
+    const timer = setTimeout(() => ctrls.forEach((c) => c.abort()), 20000);
+    try {
+      const json = await Promise.any(ENDPOINTS.map(async (url, i) => {
         const res = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
           body,
+          signal: ctrls[i].signal,
         });
         if (!res.ok) throw new Error('HTTP ' + res.status);
-        const json = await res.json();
-        return json.elements.map(toTarget).filter(Boolean);
-      } catch (e) {
-        lastErr = e;
-      }
+        const j = await res.json();
+        ctrls.forEach((c, k) => { if (k !== i) c.abort(); }); // Verlierer abbrechen
+        return j;
+      }));
+      saveCache(lat, lon, json.elements);
+      return json.elements.map(toTarget).filter(Boolean);
+    } catch (e) {
+      throw (e.errors && e.errors[0]) || e;   // AggregateError -> erster Fehler
+    } finally {
+      clearTimeout(timer);
     }
-    throw lastErr;
+  }
+
+  function saveCache(lat, lon, elements) {
+    try {
+      localStorage.setItem(CACHE_KEY, JSON.stringify({ lat, lon, time: Date.now(), elements }));
+    } catch (e) { /* Speicher voll/privat: egal */ }
+  }
+
+  // Gespeicherte Ziele vom letzten Mal, wenn frisch und in der Nähe – sonst null
+  function cached(lat, lon) {
+    try {
+      const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+      if (!c || Date.now() - c.time > CACHE_MAX_AGE) return null;
+      if (BK.distance(lat, lon, c.lat, c.lon) > CACHE_MAX_DIST) return null;
+      return c.elements.map(toTarget).filter(Boolean);
+    } catch (e) { return null; }
   }
 
   // Rohes OSM-Element -> unser Ziel-Objekt
@@ -83,5 +114,5 @@ out center tags;`;
   }
 
   window.BK = window.BK || {};
-  window.BK.recon = { scan, status };
+  window.BK.recon = { scan, status, cached };
 })();

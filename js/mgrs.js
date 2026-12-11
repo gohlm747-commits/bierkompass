@@ -77,5 +77,6 @@
   }
 
   window.BK = window.BK || {};
+  window.BK.BUILD = 'v0.4.2';   // Versionsnummer, wird im HUD angezeigt
   window.BK.toMGRS = toMGRS;
 })();

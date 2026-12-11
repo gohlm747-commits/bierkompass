@@ -198,7 +198,13 @@
     state.scanning = true;
     const { lat, lon } = state.lastFix;
     state.lastScan = { lat, lon };
-    setReconState('SCANNING …', 'acq');
+
+    // Sofort anzeigen, was vom letzten Mal gespeichert ist; danach frisch laden
+    if (!state.targets.length) {
+      const old = BK.recon.cached(lat, lon);
+      if (old && old.length) applyTargets(old);
+    }
+    setReconState(state.targets.length ? 'CACHED INTEL // UPDATING …' : 'SCANNING …', 'acq');
 
     try {
       let found = await BK.recon.scan(lat, lon, CONFIG.reconRadius);
@@ -206,22 +212,31 @@
         setReconState('NO CONTACT // WIDENING …', 'acq');
         found = await BK.recon.scan(lat, lon, CONFIG.reconRadiusWide);
       }
-      state.targets = found;
-      updateTargetGeometry();
-      // Rufzeichen T01, T02 … nach Entfernung vergeben
-      state.targets.sort((a, b) => a.dist - b.dist);
-      state.targets.forEach((t, i) => { t.callsign = 'T' + String(i + 1).padStart(2, '0'); });
-      updateTargetStatus();
-      renderMarkers();
-      if (state.listOpen) renderList();
+      applyTargets(found);
       setReconState(found.length ? 'RECON COMPLETE' : 'NO CONTACT', found.length ? 'ok' : 'warn');
     } catch (e) {
       state.lastScan = null; // beim nächsten Fix erneut versuchen
-      setReconState('RECON FAILED', 'err');
-      showToast('RECON FAILED // Kneipendaten (Overpass-Server) nicht erreichbar. Tippe später auf RECON.', 'warn');
+      if (state.targets.length) {
+        setReconState('CACHED INTEL // UPDATE FAILED', 'warn');
+      } else {
+        setReconState('RECON FAILED', 'err');
+        showToast('RECON FAILED // Kneipendaten (Overpass-Server) nicht erreichbar. Tippe später auf RECON.', 'warn');
+      }
     } finally {
       state.scanning = false;
     }
+  }
+
+  // Neue Zielliste übernehmen: Entfernungen, Rufzeichen, Status, Marker
+  function applyTargets(found) {
+    state.targets = found;
+    updateTargetGeometry();
+    // Rufzeichen T01, T02 … nach Entfernung vergeben
+    state.targets.sort((a, b) => a.dist - b.dist);
+    state.targets.forEach((t, i) => { t.callsign = 'T' + String(i + 1).padStart(2, '0'); });
+    updateTargetStatus();
+    renderMarkers();
+    if (state.listOpen) renderList();
   }
 
   // Entfernung und Peilung von der eigenen Position zu jedem Ziel

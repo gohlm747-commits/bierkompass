@@ -75,13 +75,16 @@
       e.name = 'NO_MEDIADEVICES';
       throw e;
     }
-    setFault('OPTICS: REQUESTING CAMERA …', 'info');
     try {
       // getUserMedia direkt im Tipp aufrufen (iOS verlangt eine Nutzeraktion)
-      nav.stream = await navigator.mediaDevices.getUserMedia({
+      const req = navigator.mediaDevices.getUserMedia({
         video: { facingMode: { ideal: 'environment' } },  // Rückkamera
         audio: false,
       });
+      setFault('OPTICS: CAMERA REQUESTED // warte auf Freigabe …', 'info');
+      // Kommt nach 10 s keine Antwort, das sichtbar machen (statt still zu hängen)
+      const timer = setTimeout(() => setFault('OPTICS FAULT: TIMEOUT // Keine Antwort vom Kamera-Zugriff (10 s). Screenshot an Claude schicken.'), 10000);
+      try { nav.stream = await req; } finally { clearTimeout(timer); }
     } catch (e) {
       // Wunsch "Rückkamera" nicht erfüllbar (z. B. PC-Webcam)? Dann irgendeine Kamera
       if (e.name !== 'OverconstrainedError' && e.name !== 'NotFoundError') throw e;
@@ -251,6 +254,8 @@
 
   async function toggleCam(on) {
     on = on ?? !nav.cam;
+    // Sofortige Rückmeldung, damit man sieht, dass der Tipp ankam
+    setFault('OPTICS: TAP RECEIVED // ' + diag(), 'info');
     if (!on) return stopCam();
     try {
       await startCam();
@@ -267,6 +272,12 @@
     }
   }
 
+  // Kurz-Diagnose: HTTPS? Kamera-Schnittstelle vorhanden?
+  function diag() {
+    return 'SEC:' + (window.isSecureContext ? 'OK' : 'NO') +
+      ' MD:' + (navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? 'OK' : 'NO');
+  }
+
   // Dauerhafte Fehlerzeile (wird nicht vom Bild-Update überschrieben)
   function setFault(msg, kind) {
     const el = $('nav-fault');
@@ -281,6 +292,7 @@
     // Wichtig: Freigaben (Kompass/Kamera) direkt im Klick anfragen, sonst blockt iOS
     $('btn-nav').addEventListener('click', () => openNav(false));
     $('btn-cam').addEventListener('click', () => toggleCam());
+    $('nav-build').textContent = BK.BUILD + ' // ' + diag();
     $('btn-nav-exit').addEventListener('click', closeNav);
   }
 

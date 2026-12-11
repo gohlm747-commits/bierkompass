@@ -379,3 +379,4 @@ b.ok { color: var(--warn); }
 .nav-fault { font-size: 10.5px; color: #ffd6d6; background: rgba(60,8,8,0.85); border: 1px solid var(--alert);
   padding: 6px 8px; margin-bottom: 6px; letter-spacing: 0.05em; word-break: break-word; }
 .nav-fault.info { color: var(--fg); background: rgba(6,12,14,0.85); border-color: var(--line); }
+.nav-build { color: #4a5a55; font-size: 8.5px; }
