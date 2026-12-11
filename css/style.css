@@ -95,18 +95,18 @@ html, body {
 
 /* ---------- Bedienknöpfe rechts ---------- */
 .hud-controls {
-  position: fixed; z-index: 500; right: 12px; top: 50%; transform: translateY(-50%);
-  display: flex; flex-direction: column; gap: 8px;
+  position: fixed; z-index: 500; right: 12px; top: calc(var(--sat) + 86px);
+  display: flex; flex-direction: column; gap: 6px;
 }
 .ctl {
-  width: 48px; min-height: 44px; padding: 4px 0;
+  width: 46px; min-height: 44px; padding: 4px 0;
   background: var(--panel); color: var(--accent); border: 1px solid var(--line);
   font-family: var(--mono); display: flex; flex-direction: column; align-items: center; justify-content: center;
   cursor: pointer;
 }
 .ctl:active { background: rgba(77, 255, 176, 0.18); }
 .ctl-icon { font-size: 20px; line-height: 1; }
-.ctl-lbl { font-size: 8px; letter-spacing: 0.15em; margin-top: 2px; }
+.ctl-lbl { font-size: 7.5px; letter-spacing: 0.15em; margin-top: 2px; }
 .ctl.off { color: var(--dim); }
 
 /* ---------- Fußleiste (SITREP) ---------- */
@@ -119,7 +119,7 @@ html, body {
   display: flex; justify-content: space-between; font-size: 9.5px; color: var(--dim); letter-spacing: 0.15em;
 }
 .panel-head { border-bottom: 1px solid var(--line); padding-bottom: 6px; margin-bottom: 6px; }
-.panel-foot { border-top: 1px solid var(--line); padding-top: 6px; margin-top: 8px; }
+.panel-foot { flex-wrap: wrap; gap: 2px 8px; border-top: 1px solid var(--line); padding-top: 6px; margin-top: 8px; }
 .panel-foot b { color: var(--warn); font-weight: 400; }
 .tag { color: var(--accent); }
 .tag.manual { color: var(--warn); }
@@ -196,3 +196,86 @@ html, body {
   .grid-ref { font-size: 18px; }
   .brand-sub { display: none; }
 }
+
+/* =====================================================================
+   PHASE 2: ZIELE (Kneipen)
+   ACTIVE (geöffnet) = Bernstein, leuchtend
+   INACTIVE (geschlossen) = grau, ausgegraut
+   UNCONFIRMED (unbekannt) = gestrichelt mit "?"
+   ===================================================================== */
+.tgt { position: relative; }
+.tgt .box {
+  position: absolute; left: -9px; top: -9px; width: 18px; height: 18px;
+  border: 2px solid var(--warn); background: rgba(40, 26, 0, 0.75);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; color: var(--fg);
+  box-shadow: 0 0 10px rgba(255, 176, 32, 0.7);
+}
+.tgt .tl {
+  position: absolute; left: 13px; top: -8px; white-space: nowrap;
+  font-size: 9px; letter-spacing: 0.12em; color: var(--warn);
+  background: rgba(5, 8, 10, 0.8); padding: 0 3px;
+}
+.tgt-closed .box { border-color: #56605c; background: rgba(20, 24, 24, 0.8); box-shadow: none; }
+.tgt-closed .tl { color: #56605c; }
+.tgt-unknown .box { border: 2px dashed #a9b4b0; background: rgba(20, 24, 24, 0.8); box-shadow: none; color: #a9b4b0; }
+.tgt-unknown .tl { color: #a9b4b0; }
+.tgt.prio .box::after {
+  content: ''; position: absolute; inset: -8px; border: 1px solid var(--warn);
+  animation: pulse-sq 1.6s ease-out infinite;
+}
+.tgt.prio .tl { color: #fff; background: rgba(120, 70, 0, 0.85); }
+@keyframes pulse-sq { from { transform: scale(0.8); opacity: 1; } to { transform: scale(1.8); opacity: 0; } }
+
+/* Zielkarte (Popup) */
+.tac-popup .leaflet-popup-content-wrapper {
+  background: rgba(6, 12, 14, 0.95); color: var(--fg); border: 1px solid var(--warn);
+  border-radius: 0; box-shadow: 0 0 20px rgba(0,0,0,0.6);
+}
+.tac-popup .leaflet-popup-content { margin: 10px 12px; font-family: var(--mono); font-size: 11px; }
+.tac-popup .leaflet-popup-tip { background: var(--warn); }
+.tac-popup a.leaflet-popup-close-button { color: var(--dim); }
+.card-head { display: flex; justify-content: space-between; color: var(--dim); font-size: 9.5px; letter-spacing: 0.15em; padding-right: 14px; }
+.prio-tag { color: var(--bg); background: var(--warn); padding: 0 4px; }
+.card-name { font-size: 15px; color: #fff; margin: 4px 0; letter-spacing: 0.05em; }
+.card-status { font-size: 10px; letter-spacing: 0.1em; margin-bottom: 8px; }
+.st-open.card-status { color: var(--warn); }
+.st-closed.card-status { color: #7d8783; }
+.st-unknown.card-status { color: #a9b4b0; }
+.card-grid { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; border-top: 1px solid var(--line); padding-top: 6px; }
+.card-grid label { color: var(--dim); font-size: 10px; }
+.card-grid span { color: #fff; word-break: break-word; }
+
+/* Zielliste */
+.tgt-panel { margin-bottom: 8px; }
+.legend { display: inline-flex; align-items: center; gap: 4px; }
+.lg { display: inline-block; width: 8px; height: 8px; border: 1px solid; margin-left: 6px; }
+.lg.open { border-color: var(--warn); background: rgba(255,176,32,0.4); }
+.lg.closed { border-color: #56605c; }
+.lg.unknown { border-color: #a9b4b0; border-style: dashed; }
+.tgt-list { list-style: none; margin: 0; padding: 0; max-height: 34vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.tgt-list .row {
+  display: grid; grid-template-columns: 30px 1fr 30px 62px 36px; gap: 6px; align-items: center;
+  padding: 7px 2px; border-bottom: 1px dotted rgba(107,125,119,0.35); font-size: 11.5px; cursor: pointer;
+}
+.tgt-list .row:active { background: rgba(255,176,32,0.12); }
+.tgt-list .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff; }
+.tgt-list .cs, .tgt-list .ty { color: var(--dim); font-size: 10px; }
+.tgt-list .rg, .tgt-list .bg { text-align: right; }
+.tgt-list .st-open .cs { color: var(--warn); }
+.tgt-list .st-closed { opacity: 0.45; }
+.tgt-list .st-unknown .cs::after { content: '?'; color: #a9b4b0; }
+.tgt-list .prio { background: rgba(255,176,32,0.1); }
+.tgt-list .empty { color: var(--dim); padding: 10px 0; text-align: center; }
+
+.ctl.active { background: rgba(255,176,32,0.18); color: var(--warn); border-color: var(--warn); }
+#tgt-count { font-size: 16px; }
+b.ok { color: var(--warn); }
+.rs-acq { color: var(--warn); animation: blink 0.8s steps(2) infinite; }
+.rs-ok { color: var(--accent); }
+.rs-warn { color: var(--warn); }
+.rs-err { color: var(--alert); }
+
+/* Bei offener Zielliste: SITREP kompakt, damit die Liste Platz hat */
+.hud-bottom.list-open .grid-ref, .hud-bottom.list-open .readouts { display: none; }
+.hud-bottom.list-open .tgt-list { max-height: 40vh; }

@@ -10,7 +10,7 @@
   <title>BIERKOMPASS // TAC-NAV</title>
 
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="css/style.css?v=3">
+  <link rel="stylesheet" href="css/style.css?v=4">
 </head>
 <body>
 
@@ -33,7 +33,7 @@
       <span class="brand-mark">&#9670;</span>
       <div>
         <div class="brand-name">BIERKOMPASS</div>
-        <div class="brand-sub">TAC-NAV // v0.1</div>
+        <div class="brand-sub">TAC-NAV // v0.2</div>
       </div>
     </div>
     <div class="top-right">
@@ -47,12 +47,26 @@
     <button class="ctl" id="btn-recenter" title="Auf eigene Position zentrieren">
       <span class="ctl-icon">&#8982;</span><span class="ctl-lbl">RTB</span>
     </button>
+    <button class="ctl" id="btn-tgt" title="Zielliste">
+      <span class="ctl-icon" id="tgt-count">0</span><span class="ctl-lbl">TGTS</span>
+    </button>
+    <button class="ctl" id="btn-recon" title="Umgebung neu aufklären">
+      <span class="ctl-icon">&#10227;</span><span class="ctl-lbl">RECON</span>
+    </button>
     <button class="ctl" id="btn-zoom-in"><span class="ctl-icon">+</span></button>
     <button class="ctl" id="btn-zoom-out"><span class="ctl-icon">&minus;</span></button>
   </div>
 
   <!-- Fußleiste: Lagemeldung zur eigenen Position -->
   <section class="hud-bottom">
+    <!-- Zielliste (ein-/ausklappbar über den TGTS-Knopf) -->
+    <div id="tgt-panel" class="tgt-panel hidden">
+      <div class="panel-head">
+        <span>TARGET LIST // SORT: RANGE</span>
+        <span class="legend"><i class="lg open"></i>ACTIVE <i class="lg closed"></i>INACTIVE <i class="lg unknown"></i>UNCONF</span>
+      </div>
+      <ol id="tgt-list" class="tgt-list"></ol>
+    </div>
     <div class="panel-head">
       <span>SITREP // OWN POS</span>
       <span class="tag" id="track-mode">TRACK: AUTO</span>
@@ -67,7 +81,7 @@
       <div class="ro"><label>SPD</label><span id="spd">-- km/h</span></div>
     </div>
     <div class="panel-foot">
-      <span>TGT: <b id="tgt">0</b> // RECON PENDING</span>
+      <span>TGT: <b id="tgt">0</b> // ACTIVE: <b id="tgt-open" class="ok">0</b> // <span id="recon-state">RECON PENDING</span></span>
       <span id="fix-age">LAST FIX: --</span>
     </div>
   </section>
@@ -88,7 +102,11 @@
   <div id="toast" class="toast hidden"></div>
 
   <script src="vendor/leaflet/leaflet.js"></script>
-  <script src="js/mgrs.js?v=3"></script>
-  <script src="js/app.js?v=3"></script>
+  <script src="vendor/suncalc/suncalc.min.js"></script>
+  <script src="vendor/opening_hours/opening_hours.min.js"></script>
+  <script src="js/mgrs.js?v=4"></script>
+  <script src="js/geo.js?v=4"></script>
+  <script src="js/recon.js?v=4"></script>
+  <script src="js/app.js?v=4"></script>
 </body>
 </html>

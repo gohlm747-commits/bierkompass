@@ -7,11 +7,13 @@ Taktischer Kneipenfinder als Web-App (PWA) fürs iPhone. Lernprojekt zum Thema V
 - `css/style.css` – taktisches Design (Farben, HUD, Marker)
 - `js/app.js` – Logik: Karte, GPS-Verfolgung, HUD-Anzeigen
 - `js/mgrs.js` – Umrechnung GPS → MGRS-Gitterkoordinaten
-- `vendor/leaflet/` – Kartenbibliothek Leaflet (lokal eingebunden)
+- `js/geo.js` – Entfernung und Peilung zwischen zwei Punkten
+- `js/recon.js` – Kneipen über die Overpass-API laden, Öffnungszeiten auswerten
+- `vendor/` – Bibliotheken: Leaflet (Karte), opening_hours.js + SunCalc (Öffnungszeiten)
 
 ## Roadmap
 1. ✅ Karte mit eigener Position
-2. Kneipen in der Nähe (OSM Overpass), geöffnet/geschlossen
+2. ✅ Kneipen in der Nähe (OSM Overpass), geöffnet/geschlossen
 3. Kürzester Fußweg zur nächsten Kneipe
 4. Kompass-Pfeil
 5. Kamera-Modus mit Pfeil
