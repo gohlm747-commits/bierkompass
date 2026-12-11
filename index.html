@@ -10,7 +10,7 @@
   <title>BIERKOMPASS // TAC-NAV</title>
 
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="css/style.css?v=5">
+  <link rel="stylesheet" href="css/style.css?v=6">
 </head>
 <body>
 
@@ -33,7 +33,7 @@
       <span class="brand-mark">&#9670;</span>
       <div>
         <div class="brand-name">BIERKOMPASS</div>
-        <div class="brand-sub">TAC-NAV // v0.3</div>
+        <div class="brand-sub">TAC-NAV // v0.4</div>
       </div>
     </div>
     <div class="top-right">
@@ -46,6 +46,9 @@
   <div class="hud-controls">
     <button class="ctl" id="btn-recenter" title="Auf eigene Position zentrieren">
       <span class="ctl-icon">&#8982;</span><span class="ctl-lbl">RTB</span>
+    </button>
+    <button class="ctl ctl-nav" id="btn-nav" title="Kompass / Kamera-Navigation">
+      <span class="ctl-icon">&#10148;</span><span class="ctl-lbl">NAV</span>
     </button>
     <button class="ctl" id="btn-tgt" title="Zielliste">
       <span class="ctl-icon" id="tgt-count">0</span><span class="ctl-lbl">TGTS</span>
@@ -100,6 +103,50 @@
     </div>
   </section>
 
+  <!-- ============ TERMINAL GUIDANCE (Kompass / Kamera) ============ -->
+  <div id="nav" class="nav hidden">
+    <video id="cam" playsinline muted autoplay></video>
+    <div class="nav-grid"></div>
+
+    <div class="nav-top">
+      <div>
+        <div class="nav-title">TERMINAL GUIDANCE</div>
+        <div class="nav-sub">MODE: <span id="nav-mode">COMPASS</span></div>
+      </div>
+      <button id="btn-nav-exit" class="btn-abort">&#10005; EXIT</button>
+    </div>
+
+    <!-- AR-Zielmarkierung (nur im Kamerabild, wenn das Ziel im Blickfeld liegt) -->
+    <div id="ar-mark" class="ar-mark">
+      <div class="ar-box"></div>
+      <div class="ar-lbl">WPT // TGT <span id="ar-dist">---</span></div>
+    </div>
+
+    <div class="nav-center">
+      <div class="lubber"></div>
+      <svg id="rose" class="rose" viewBox="0 0 200 200"><circle cx="100" cy="100" r="94" class="ring"/></svg>
+      <svg id="nav-arrow" class="nav-arrow" viewBox="0 0 100 100">
+        <polygon points="50,6 78,70 50,56 22,70" />
+      </svg>
+      <div class="nav-hdg-box">HDG <b id="nav-hdg">---°</b></div>
+    </div>
+
+    <div class="nav-bottom">
+      <div class="nav-steer" id="nav-steer">ACQUIRING HEADING …</div>
+      <div class="nav-cal hidden" id="nav-cal">COMPASS CAL LOW // iPhone in einer 8 schwenken</div>
+      <div class="nav-tgt" id="nav-tgt">---</div>
+      <div class="rt-vals">
+        <div><label>DIST</label><b id="nav-dist">---</b></div>
+        <div><label>ETA</label><b id="nav-eta">---</b></div>
+        <div><label>BRG</label><b id="nav-brg">---°</b></div>
+      </div>
+      <div class="nav-foot">
+        <span id="nav-src">GUIDANCE: ---</span>
+        <button id="btn-cam" class="btn-cam">&#9673; OPTICS</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ============ START-BILDSCHIRM ============ -->
   <!-- iOS fragt die Standort-Berechtigung zuverlässig erst nach einem Tipp ab -->
   <div id="boot" class="boot">
@@ -118,10 +165,11 @@
   <script src="vendor/leaflet/leaflet.js"></script>
   <script src="vendor/suncalc/suncalc.min.js"></script>
   <script src="vendor/opening_hours/opening_hours.min.js"></script>
-  <script src="js/mgrs.js?v=5"></script>
-  <script src="js/geo.js?v=5"></script>
-  <script src="js/recon.js?v=5"></script>
-  <script src="js/route.js?v=5"></script>
-  <script src="js/app.js?v=5"></script>
+  <script src="js/mgrs.js?v=6"></script>
+  <script src="js/geo.js?v=6"></script>
+  <script src="js/recon.js?v=6"></script>
+  <script src="js/route.js?v=6"></script>
+  <script src="js/nav.js?v=6"></script>
+  <script src="js/app.js?v=6"></script>
 </body>
 </html>

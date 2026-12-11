@@ -573,6 +573,15 @@
   document.addEventListener('DOMContentLoaded', () => {
     initMap();
     bindControls();
+    // NAV-Modul bekommt eine Funktion, mit der es jederzeit die aktuelle Lage abfragt:
+    // Ziel = Routenziel, sonst PRIORITY, sonst nächstes Ziel
+    BK.nav.init(() => {
+      const rt = state.route;
+      const target = (rt && state.targets.find((t) => t.id === rt.targetId)) ||
+        state.targets.find((t) => t.priority) ||
+        [...state.targets].sort((a, b) => a.dist - b.dist)[0] || null;
+      return { fix: state.lastFix, target, route: rt && rt.data };
+    });
     setFollow(true);
     runBootLog();
     tickClock();
