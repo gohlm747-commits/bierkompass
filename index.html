@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <!-- viewport-fit=cover: nutzt auch den Bereich um die iPhone-Notch -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#05080a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>BIERKOMPASS // TAC-NAV</title>
+
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- ============ KARTE (Leaflet zeichnet hier hinein) ============ -->
+  <div id="map"></div>
+
+  <!-- ============ HUD-OVERLAYS (liegen über der Karte) ============ -->
+  <div class="overlay grid-overlay"></div>
+  <div class="overlay scanlines"></div>
+  <div class="overlay vignette"></div>
+  <div class="crosshair" aria-hidden="true">
+    <span class="ch-h"></span><span class="ch-v"></span><span class="ch-ring"></span>
+  </div>
+  <div class="corner tl"></div><div class="corner tr"></div>
+  <div class="corner bl"></div><div class="corner br"></div>
+
+  <!-- Kopfzeile: Rufzeichen, Uhrzeit (DTG), GPS-Status -->
+  <header class="hud-top">
+    <div class="brand">
+      <span class="brand-mark">&#9670;</span>
+      <div>
+        <div class="brand-name">BIERKOMPASS</div>
+        <div class="brand-sub">TAC-NAV // v0.1</div>
+      </div>
+    </div>
+    <div class="top-right">
+      <div class="dtg" id="dtg">--------Z---</div>
+      <div class="status" id="gps-status"><span class="led"></span><span id="gps-text">NO FIX</span></div>
+    </div>
+  </header>
+
+  <!-- Seitenleiste rechts: Bedienknöpfe -->
+  <div class="hud-controls">
+    <button class="ctl" id="btn-recenter" title="Auf eigene Position zentrieren">
+      <span class="ctl-icon">&#8982;</span><span class="ctl-lbl">RTB</span>
+    </button>
+    <button class="ctl" id="btn-zoom-in"><span class="ctl-icon">+</span></button>
+    <button class="ctl" id="btn-zoom-out"><span class="ctl-icon">&minus;</span></button>
+  </div>
+
+  <!-- Fußleiste: Lagemeldung zur eigenen Position -->
+  <section class="hud-bottom">
+    <div class="panel-head">
+      <span>SITREP // OWN POS</span>
+      <span class="tag" id="track-mode">TRACK: AUTO</span>
+    </div>
+    <div class="grid-ref" id="mgrs">-- --- ----- -----</div>
+    <div class="readouts">
+      <div class="ro"><label>LAT</label><span id="lat">--.-----</span></div>
+      <div class="ro"><label>LON</label><span id="lon">--.-----</span></div>
+      <div class="ro"><label>CEP</label><span id="acc">--- m</span></div>
+      <div class="ro"><label>ALT</label><span id="alt">--- m</span></div>
+      <div class="ro"><label>HDG</label><span id="hdg">---&deg;</span></div>
+      <div class="ro"><label>SPD</label><span id="spd">-- km/h</span></div>
+    </div>
+    <div class="panel-foot">
+      <span>TGT: <b id="tgt">0</b> // RECON PENDING</span>
+      <span id="fix-age">LAST FIX: --</span>
+    </div>
+  </section>
+
+  <!-- ============ START-BILDSCHIRM ============ -->
+  <!-- iOS fragt die Standort-Berechtigung zuverlässig erst nach einem Tipp ab -->
+  <div id="boot" class="boot">
+    <div class="boot-inner">
+      <div class="boot-logo">&#9670; BIERKOMPASS</div>
+      <div class="boot-sub">TACTICAL BEER ACQUISITION SYSTEM</div>
+      <pre class="boot-log" id="boot-log"></pre>
+      <button id="btn-start" class="btn-primary">&#9656; INITIATE MISSION</button>
+      <div class="boot-hint">Standortfreigabe erforderlich // CLASSIFICATION: UNCLASS // FOR BEER USE ONLY</div>
+    </div>
+  </div>
+
+  <!-- Meldungsleiste für Fehler / Hinweise -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="js/mgrs.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

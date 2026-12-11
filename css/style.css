@@ -1,0 +1,194 @@
+/* =====================================================================
+   BIERKOMPASS – Taktisches HUD-Design
+   Farbsystem: dunkler Hintergrund, Phosphor-Grün als Hauptfarbe,
+   Bernstein für Warnungen, Rot für Fehler. Alles in Monospace.
+   ===================================================================== */
+:root {
+  --bg: #05080a;
+  --panel: rgba(6, 12, 14, 0.82);
+  --line: rgba(77, 255, 176, 0.28);
+  --fg: #c9d6d1;
+  --dim: #6b7d77;
+  --accent: #4dffb0;
+  --warn: #ffb020;
+  --alert: #ff4d4d;
+  --mono: ui-monospace, "SF Mono", "Menlo", "Consolas", "Roboto Mono", monospace;
+
+  /* Sichere Ränder für iPhone-Notch und Home-Leiste */
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0; height: 100%; overflow: hidden;
+  background: var(--bg); color: var(--fg);
+  font-family: var(--mono); font-size: 13px; letter-spacing: 0.04em;
+  -webkit-user-select: none; user-select: none;
+}
+
+/* ---------- Karte ---------- */
+#map { position: fixed; inset: 0; background: var(--bg); }
+/* Kartenkacheln leicht entsättigt und grünstichig -> "Nachtsicht"-Anmutung */
+#map .leaflet-tile-pane { filter: saturate(0.4) brightness(0.95) contrast(1.15) sepia(0.15) hue-rotate(95deg); }
+.leaflet-container { font-family: var(--mono); }
+.leaflet-control-attribution {
+  background: rgba(5, 8, 10, 0.7) !important; color: var(--dim) !important;
+  font-size: 9px; margin-bottom: calc(var(--sab) + 4px) !important;
+}
+.leaflet-control-attribution a { color: var(--dim) !important; }
+
+/* ---------- Overlays über der Karte (klick-durchlässig) ---------- */
+.overlay, .crosshair, .corner { position: fixed; pointer-events: none; z-index: 400; }
+.overlay { inset: 0; }
+.grid-overlay {
+  background-image:
+    linear-gradient(rgba(77, 255, 176, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(77, 255, 176, 0.05) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+.scanlines {
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,0.18) 0 1px, transparent 1px 3px);
+  mix-blend-mode: multiply;
+}
+.vignette { background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.65) 100%); }
+
+/* Fadenkreuz in Bildschirmmitte */
+.crosshair { left: 50%; top: 50%; width: 0; height: 0; }
+.crosshair .ch-h, .crosshair .ch-v, .crosshair .ch-ring { position: absolute; display: block; }
+.crosshair .ch-h { width: 64px; height: 1px; left: -32px; top: 0;
+  background: linear-gradient(90deg, var(--line) 0 40%, transparent 40% 60%, var(--line) 60%); }
+.crosshair .ch-v { width: 1px; height: 64px; top: -32px; left: 0;
+  background: linear-gradient(180deg, var(--line) 0 40%, transparent 40% 60%, var(--line) 60%); }
+.crosshair .ch-ring { width: 120px; height: 120px; left: -60px; top: -60px;
+  border: 1px dashed rgba(77, 255, 176, 0.15); border-radius: 50%; }
+
+/* Eckwinkel am Bildschirmrand */
+.corner { width: 22px; height: 22px; border: 0 solid var(--accent); opacity: 0.6; }
+.corner.tl { top: calc(var(--sat) + 6px); left: 6px; border-top-width: 2px; border-left-width: 2px; }
+.corner.tr { top: calc(var(--sat) + 6px); right: 6px; border-top-width: 2px; border-right-width: 2px; }
+.corner.bl { bottom: calc(var(--sab) + 6px); display: none; left: 6px; border-bottom-width: 2px; border-left-width: 2px; }
+.corner.br { bottom: calc(var(--sab) + 6px); display: none; right: 6px; border-bottom-width: 2px; border-right-width: 2px; }
+
+/* ---------- Kopfzeile ---------- */
+.hud-top {
+  position: fixed; z-index: 500; left: 12px; right: 12px; top: calc(var(--sat) + 12px);
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 8px 12px; background: var(--panel); border: 1px solid var(--line);
+  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+}
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand-mark { color: var(--accent); font-size: 18px; text-shadow: 0 0 8px var(--accent); }
+.brand-name { font-weight: 700; letter-spacing: 0.25em; color: #fff; font-size: 14px; }
+.brand-sub { font-size: 8.5px; color: var(--dim); letter-spacing: 0.12em; }
+.top-right { text-align: right; }
+.dtg { white-space: nowrap; font-size: 11px; color: var(--fg); }
+.status { display: inline-flex; align-items: center; gap: 6px; font-size: 10px; color: var(--alert); margin-top: 2px; }
+.status .led { width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 6px currentColor; }
+.status.acq { color: var(--warn); }
+.status.acq .led { animation: blink 0.8s steps(2) infinite; }
+.status.lock { color: var(--accent); }
+
+/* ---------- Bedienknöpfe rechts ---------- */
+.hud-controls {
+  position: fixed; z-index: 500; right: 12px; top: 50%; transform: translateY(-50%);
+  display: flex; flex-direction: column; gap: 8px;
+}
+.ctl {
+  width: 48px; min-height: 44px; padding: 4px 0;
+  background: var(--panel); color: var(--accent); border: 1px solid var(--line);
+  font-family: var(--mono); display: flex; flex-direction: column; align-items: center; justify-content: center;
+  cursor: pointer;
+}
+.ctl:active { background: rgba(77, 255, 176, 0.18); }
+.ctl-icon { font-size: 20px; line-height: 1; }
+.ctl-lbl { font-size: 8px; letter-spacing: 0.15em; margin-top: 2px; }
+.ctl.off { color: var(--dim); }
+
+/* ---------- Fußleiste (SITREP) ---------- */
+.hud-bottom {
+  position: fixed; z-index: 500; left: 12px; right: 12px; bottom: calc(var(--sab) + 18px);
+  background: var(--panel); border: 1px solid var(--line); padding: 10px 12px;
+  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+}
+.panel-head, .panel-foot {
+  display: flex; justify-content: space-between; font-size: 9.5px; color: var(--dim); letter-spacing: 0.15em;
+}
+.panel-head { border-bottom: 1px solid var(--line); padding-bottom: 6px; margin-bottom: 6px; }
+.panel-foot { border-top: 1px solid var(--line); padding-top: 6px; margin-top: 8px; }
+.panel-foot b { color: var(--warn); font-weight: 400; }
+.tag { color: var(--accent); }
+.tag.manual { color: var(--warn); }
+.grid-ref {
+  font-size: 22px; color: var(--accent); letter-spacing: 0.08em; text-align: center;
+  text-shadow: 0 0 10px rgba(77, 255, 176, 0.45); padding: 2px 0 6px;
+}
+.readouts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 10px; }
+.ro { display: flex; justify-content: space-between; border-bottom: 1px dotted rgba(107,125,119,0.35); padding: 2px 0; }
+.ro label { color: var(--dim); font-size: 10px; }
+.ro span { color: #fff; font-size: 11.5px; }
+
+/* ---------- Eigene Position (Marker) ---------- */
+.ownpos { position: relative; }
+.ownpos .core {
+  position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px;
+  border: 2px solid var(--accent); background: rgba(5,8,10,0.9); transform: rotate(45deg);
+  box-shadow: 0 0 10px var(--accent);
+}
+.ownpos .pulse {
+  position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px;
+  border: 1px solid var(--accent); border-radius: 50%; animation: pulse 2s ease-out infinite;
+}
+.ownpos .lbl {
+  position: absolute; left: 50%; top: 50%; transform: translate(14px, -22px); white-space: nowrap;
+  font-size: 9px; letter-spacing: 0.15em; color: var(--accent); background: rgba(5,8,10,0.8);
+  padding: 1px 4px; border: 1px solid var(--line);
+}
+
+/* ---------- Startbildschirm ---------- */
+.boot {
+  position: fixed; inset: 0; z-index: 1000; background: var(--bg);
+  display: flex; align-items: center; justify-content: center; padding: 24px;
+  background-image:
+    linear-gradient(rgba(77,255,176,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(77,255,176,0.04) 1px, transparent 1px);
+  background-size: 32px 32px;
+  transition: opacity 0.5s;
+}
+.boot.gone { opacity: 0; pointer-events: none; }
+.boot-inner { width: 100%; max-width: 420px; }
+.boot-logo { font-size: 26px; font-weight: 700; letter-spacing: 0.25em; color: #fff; }
+.boot-logo::first-letter { color: var(--accent); }
+.boot-sub { color: var(--accent); font-size: 10px; letter-spacing: 0.3em; margin: 6px 0 20px; }
+.boot-log {
+  font-family: var(--mono); font-size: 11px; color: var(--dim); min-height: 120px;
+  border-left: 2px solid var(--line); padding-left: 10px; margin: 0 0 22px; white-space: pre-wrap;
+}
+.boot-log .ok { color: var(--accent); }
+.btn-primary {
+  width: 100%; padding: 16px; font-family: var(--mono); font-size: 15px; letter-spacing: 0.25em;
+  color: var(--bg); background: var(--accent); border: none; cursor: pointer; font-weight: 700;
+  box-shadow: 0 0 18px rgba(77,255,176,0.35);
+}
+.btn-primary:active { filter: brightness(0.85); }
+.btn-primary:disabled { background: var(--dim); box-shadow: none; }
+.boot-hint { margin-top: 12px; font-size: 9px; color: var(--dim); letter-spacing: 0.1em; text-align: center; }
+
+/* ---------- Meldungsleiste ---------- */
+.toast {
+  position: fixed; z-index: 900; left: 12px; right: 12px; top: calc(var(--sat) + 78px);
+  padding: 10px 12px; font-size: 11px; background: rgba(40, 8, 8, 0.92);
+  border: 1px solid var(--alert); color: #ffd6d6; letter-spacing: 0.06em;
+}
+.toast.warn { background: rgba(40, 28, 4, 0.92); border-color: var(--warn); color: #ffe7b8; }
+.hidden { display: none; }
+
+@keyframes pulse { from { transform: scale(1); opacity: 0.9; } to { transform: scale(4); opacity: 0; } }
+@keyframes blink { 50% { opacity: 0.2; } }
+
+/* Sehr schmale Displays (iPhone SE/mini) */
+@media (max-width: 360px) {
+  .grid-ref { font-size: 18px; }
+  .brand-sub { display: none; }
+}
