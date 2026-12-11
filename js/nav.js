@@ -101,6 +101,7 @@
     $('nav').classList.add('cam-on');
     $('nav-mode').textContent = 'AR // OPTICAL';
     $('btn-cam').classList.add('active');
+    $('btn-cam').innerHTML = '&#9678; COMPASS ONLY';
   }
 
   function stopCam() {
@@ -111,6 +112,7 @@
     $('nav').classList.remove('cam-on');
     $('nav-mode').textContent = 'COMPASS';
     $('btn-cam').classList.remove('active');
+    $('btn-cam').innerHTML = '&#9673; OPTICS';
   }
 
   // ---------------------------------------------------------------
@@ -236,6 +238,8 @@
     $('nav').classList.remove('hidden');
     cancelAnimationFrame(nav.raf);
     frame();                      // Anzeige sofort starten, Sensor kommt dazu
+    // Kamera UND Kompass im selben Tipp anfragen (beide Aufrufe laufen synchron an,
+    // bevor irgendetwas abgewartet wird -> iOS zählt sie zum Tipp)
     if (withCam) toggleCam(true);
     try {
       await requestCompass();
@@ -290,7 +294,7 @@
     nav.getData = getData;
     buildRose();
     // Wichtig: Freigaben (Kompass/Kamera) direkt im Klick anfragen, sonst blockt iOS
-    $('btn-nav').addEventListener('click', () => openNav(false));
+    $('btn-nav').addEventListener('click', () => openNav(true));   // Kamera startet direkt mit
     $('btn-cam').addEventListener('click', () => toggleCam());
     $('nav-build').textContent = BK.BUILD + ' // ' + diag();
     $('btn-nav-exit').addEventListener('click', closeNav);
